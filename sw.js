@@ -1,191 +1,95 @@
-const CACHE_PREFIX = 'dronna-pwa-v6';
-const SHELL_CACHE = `${CACHE_PREFIX}-shell`;
-const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime`;
-const IMAGE_CACHE = `${CACHE_PREFIX}-images`;
-const FONT_CACHE = `${CACHE_PREFIX}-fonts`;
-const PAGE_CACHE = `${CACHE_PREFIX}-pages`;
-
-const APP_SHELL_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/offline.html',
-  '/terms.html',
-  '/privacy-policy.html',
-  '/refund-policy.html',
-  '/legal.css',
-  '/favicon.svg',
-  '/icons/apple-touch-icon.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+const CACHE_PREFIX = 'dronna-pwa-f88ba4b93fb28850';
+const SHELL_CACHE = CACHE_PREFIX + '-shell';
+const IMAGE_CACHE = CACHE_PREFIX + '-images';
+const PAGE_CACHE = CACHE_PREFIX + '-pages';
+const shell = "<!DOCTYPE html>\r\n<html lang=\"en\">\r\n  <head>\r\n    <meta charset=\"UTF-8\" />\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\" />\n    <title>Dronna - UKPSC & UKSSSC Exam Preparation</title>\r\n    <meta\r\n      name=\"description\"\r\n      content=\"Dronna is an installable exam-prep app for UKPSC and UKSSSC with practice sets and AI-based performance analysis.\"\r\n    />\r\n    <meta name=\"application-name\" content=\"Dronna\" />\r\n    <meta name=\"theme-color\" content=\"#0D1B3E\" />\r\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\r\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\" />\r\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\" />\r\n    <meta name=\"apple-mobile-web-app-title\" content=\"Dronna\" />\r\n    <link rel=\"manifest\" href=\"/manifest.webmanifest\" />\r\n    <link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\" />\r\n    <link rel=\"apple-touch-icon\" href=\"/icons/apple-touch-icon.png\" />\r\n    <link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2\" />\n    <link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2\" />\n    <link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"/assets/noto-sans-devanagari-devanagari-wght-normal-CRxw3WK1.woff2\" />\n    <script type=\"module\" crossorigin src=\"/assets/index-uzw23cD4.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"/assets/vendor-Dz-9gUhl.js\">\n    <link rel=\"modulepreload\" crossorigin href=\"/assets/react-vendor-DyVpPJGV.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-DZXGjujY.css\">\n  </head>\r\n  <body>\r\n    <div id=\"root\"></div>\r\r\n  </body>\r\n</html>\r\n";
+const buildFiles = ["/assets/charting-CJzC9KyY.js","/assets/index-DZXGjujY.css","/assets/index-uzw23cD4.js","/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","/assets/math-DNHFC3KG.js","/assets/math-kcikWTSf.css","/assets/noto-sans-devanagari-devanagari-wght-normal-CRxw3WK1.woff2","/assets/noto-sans-devanagari-latin-wght-normal-vY6S3hfo.woff2","/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2","/assets/react-vendor-DyVpPJGV.js","/assets/vendor-Dz-9gUhl.js"];
+const staticPaths = [
+  '/manifest.webmanifest', '/offline.html', '/legal.css', '/favicon.svg',
+  '/privacy-policy.html', '/terms.html', '/refund-policy.html',
+  '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(APP_SHELL_URLS.map((url) => new Request(url, { cache: 'reload' }))))
-  );
-});
-
-self.addEventListener('activate', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cacheNames = await caches.keys();
-    await Promise.all(
-      cacheNames
-        .filter((cacheName) => cacheName.startsWith('dronna-pwa-') && !cacheName.startsWith(CACHE_PREFIX))
-        .map((cacheName) => caches.delete(cacheName))
-    );
-
-    await self.clients.claim();
-    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    clients.forEach((client) => client.postMessage({ type: 'DRONNA_SW_UPDATED' }));
+    const cache = await caches.open(SHELL_CACHE);
+    await cache.addAll([...staticPaths, ...buildFiles].map(path => new Request(path, {cache:'no-cache'})));
+    if (shell) await cache.put('/index.html', new Response(shell, {
+      headers:{'Content-Type':'text/html; charset=utf-8'}
+    }));
   })());
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-    return;
-  }
-
-  if (event.data?.type === 'CACHE_URLS' && Array.isArray(event.data.payload)) {
-    event.waitUntil(cacheUrls(event.data.payload));
-  }
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith('dronna-pwa-') && !name.startsWith(CACHE_PREFIX))
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+    const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    clients.forEach(client => client.postMessage({type:'DRONNA_SW_UPDATED'}));
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
 
+async function cached(request, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok && response.status === 200) await cache.put(request,response.clone()).catch(() => {});
+  return response;
+}
+
+async function page(request) {
+  const cache = await caches.open(PAGE_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.status === 200) await cache.put(request,response.clone()).catch(() => {});
+    return response;
+  } catch {
+    const app = await caches.open(SHELL_CACHE);
+    return await cache.match(request) || await app.match(request) || await app.match('/offline.html');
+  }
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.headers.has('range') || request.headers.has('authorization')) return;
   const url = new URL(request.url);
-
-  if (url.origin.includes('supabase.co')) {
-    event.respondWith(networkOnly(request));
+  // Only public cover art may be cached off-origin. API calls and protected PDFs bypass the worker.
+  if (url.origin !== self.location.origin) {
+    if (request.destination === 'image' && url.hostname.endsWith('.supabase.co') &&
+        url.pathname.startsWith('/storage/v1/object/public/cover/')) {
+      const cache = caches.open(IMAGE_CACHE);
+      const hit = cache.then(store => store.match(request));
+      const update = fetch(request).then(async response => {
+        if (response.ok || response.type === 'opaque') {
+          await (await cache).put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      });
+      event.waitUntil(update.catch(() => {}));
+      event.respondWith(hit.then(response => response || update));
+    }
     return;
   }
-
   if (request.mode === 'navigate') {
-    event.respondWith(handleNavigation(request));
+    if (shell && (url.pathname === '/' || url.pathname === '/index.html')) {
+      event.respondWith(caches.open(SHELL_CACHE).then(cache => cache.match('/index.html'))
+        .then(response => response || fetch(request)));
+    } else if (staticPaths.includes(url.pathname) || url.pathname.startsWith('/syllabus/') || url.pathname.endsWith('.html')) {
+      event.respondWith(page(request));
+    }
     return;
   }
-
-  if (url.origin === self.location.origin && isStaticAsset(url.pathname)) {
-    event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
-    return;
-  }
-
-  if (isFontRequest(url)) {
-    event.respondWith(staleWhileRevalidate(request, FONT_CACHE));
-    return;
-  }
-
-  if (request.destination === 'image') {
-    event.respondWith(cacheFirst(request, IMAGE_CACHE));
-    return;
-  }
-
-  if (url.origin === self.location.origin) {
-    event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
+  if (url.pathname.startsWith('/assets/') || staticPaths.includes(url.pathname)) {
+    event.respondWith(cached(request,SHELL_CACHE));
+  } else if (request.destination === 'image') {
+    event.respondWith(cached(request,IMAGE_CACHE));
   }
 });
-
-function isStaticAsset(pathname) {
-  return (
-    pathname.startsWith('/assets/') ||
-    pathname.startsWith('/icons/') ||
-    pathname === '/favicon.svg' ||
-    pathname === '/manifest.webmanifest' ||
-    pathname === '/legal.css'
-  );
-}
-
-function isFontRequest(url) {
-  return url.origin.includes('fonts.googleapis.com') || url.origin.includes('fonts.gstatic.com');
-}
-
-async function handleNavigation(request) {
-  const url = new URL(request.url);
-  const isAppShellRequest = url.pathname === '/' || url.pathname === '/index.html';
-  const cache = await caches.open(isAppShellRequest ? SHELL_CACHE : PAGE_CACHE);
-
-  try {
-    const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.ok) {
-      const cacheKey = isAppShellRequest ? '/index.html' : request;
-      cache.put(cacheKey, networkResponse.clone());
-    }
-    return networkResponse;
-  } catch (error) {
-    const cacheKey = isAppShellRequest ? '/index.html' : request;
-    const cachedResponse = await cache.match(cacheKey);
-    if (cachedResponse) return cachedResponse;
-
-    const shellResponse = isAppShellRequest ? await caches.match('/index.html') : null;
-    if (shellResponse) return shellResponse;
-
-    return (await caches.match('/offline.html')) || Response.error();
-  }
-}
-
-async function networkOnly(request) {
-  try {
-    return await fetch(request);
-  } catch (error) {
-    return new Response(JSON.stringify({ error: 'offline' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-}
-
-async function cacheFirst(request, cacheName) {
-  const cachedResponse = await caches.match(request);
-  if (cachedResponse) return cachedResponse;
-
-  const networkResponse = await fetch(request);
-  if (networkResponse && (networkResponse.ok || networkResponse.type === 'opaque')) {
-    const cache = await caches.open(cacheName);
-    cache.put(request, networkResponse.clone());
-  }
-  return networkResponse;
-}
-
-async function staleWhileRevalidate(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cachedResponse = await cache.match(request);
-  const refreshPromise = fetch(request).then((networkResponse) => {
-    if (networkResponse && (networkResponse.ok || networkResponse.type === 'opaque')) {
-      cache.put(request, networkResponse.clone());
-    }
-    return networkResponse;
-  });
-
-  if (cachedResponse) {
-    refreshPromise.catch(() => null);
-    return cachedResponse;
-  }
-
-  try {
-    return await refreshPromise;
-  } catch (error) {
-    return Response.error();
-  }
-}
-
-async function cacheUrls(urls) {
-  const cache = await caches.open(SHELL_CACHE);
-
-  await Promise.all(urls.map(async (url) => {
-    if (typeof url !== 'string' || !url.startsWith('/')) return;
-
-    try {
-      const response = await fetch(url, { cache: 'no-store' });
-      if (response && response.ok) {
-        await cache.put(url, response.clone());
-      }
-    } catch (error) {
-      // Ignore cache failures for best-effort warmup.
-    }
-  }));
-}
